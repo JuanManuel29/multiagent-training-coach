@@ -24,7 +24,7 @@ TrainingPeaks has no self-serve personal API. In practice, a coach's plan upload
 Following a phased build (see `docs/architecture.md` as it fills in):
 
 - [x] M1 — Project scaffold
-- [ ] M2 — `garmin-mcp` server + MCP Inspector verification
+- [x] M2 — `garmin-mcp` server + MCP Inspector verification
 - [ ] M3 — First specialist agent end-to-end
 - [ ] M4 — Supervisor + parallel dispatch
 - [ ] M5 — Synthesis + human-in-the-loop

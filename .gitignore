@@ -17,3 +17,9 @@ wheels/
 *.sqlite
 *.sqlite3
 data/
+
+# Spike/debug output that may contain real personal health data
+scripts/_spike_output.json
+
+# Test tooling
+.pytest_cache/

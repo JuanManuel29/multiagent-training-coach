@@ -10,8 +10,8 @@
 #
 # Replace the example below with real upcoming races.
 races:
-  - date: "2026-10-04"
-    name: "Example City Marathon"
+  - date: "2026-08-30"
+    name: "Sydney Marathon"
     priority: A
     goal_time: "3:15:00"
-    notes: "Primary goal race for this cycle — replace with a real race."
+    notes: "First marathon ever, aiming for a good race and a sustained effort throughout the course."
