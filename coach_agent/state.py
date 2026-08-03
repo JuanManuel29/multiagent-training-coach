@@ -1,13 +1,8 @@
-"""Shared state/report schemas for the coach_agent graph.
-
-Only TemporalContext and SpecialistReport exist as of Milestone 3 (a single
-standalone specialist node). CoachAssistantState and Briefing are added in
-Milestone 4 once the full graph (supervisor + parallel dispatch + synthesis)
-is built.
-"""
+"""Shared state/report schemas for the coach_agent graph."""
 from __future__ import annotations
 
-from typing import Literal
+import operator
+from typing import Annotated, Literal
 
 from pydantic import BaseModel
 
@@ -36,3 +31,20 @@ class SpecialistReport(BaseModel):
     findings: list[str]
     flags: list[str]
     raw_data_refs: dict = {}
+
+
+class Briefing(BaseModel):
+    summary: str
+    specialist_reports: list[SpecialistReport]
+    recommendation: str
+    coach_note_draft: str | None = None
+
+
+class CoachAssistantState(BaseModel):
+    thread_id: str = "default"
+    temporal_context: TemporalContext | None = None
+    dispatch_list: list[str] = []
+    specialist_reports: Annotated[list[SpecialistReport], operator.add] = []
+    briefing: Briefing | None = None
+    human_decision: Literal["approved", "edited", "rejected"] | None = None
+    final_note: str | None = None

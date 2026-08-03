@@ -28,9 +28,20 @@ All 11 `garmin-mcp` tools (`get_planned_sessions`, `get_upcoming_events`, `get_c
 3. **langchain-mcp-adapters spins up a fresh stdio subprocess connection per individual tool call** (a `ListToolsRequest` + `CallToolRequest` pair each time), rather than reusing one persistent session across a node's whole tool-use loop. Functionally correct and fine at this scale (a handful of calls per specialist), but a latency/efficiency tradeoff worth knowing about if this ever needs to scale up.
 4. **Recovery specialist verified end-to-end against real data** (`scripts/run_recovery_demo.py`): correctly identified recovery time (24% factor, ~55 hours accumulated) as the binding constraint on a day with otherwise-good HRV and sleep — genuinely explanatory, not a templated data dump.
 
+## Milestone 4 findings
+
+1. **Two-wave graph, not one 5-way fan-out.** Confirmed the design correction flagged during planning: wave 1 (`Send`-based parallel dispatch) runs Recovery/Load/Physio, which are mutually independent; a join node (`join1`) fans back in; wave 2 (another `Send`-based dispatch) runs Nutrition (always) and Race Readiness (only if `dispatch_list` includes it), both of which consume the wave-1 reports as input context rather than re-deriving anything. `langgraph.types.Send(node_name, state)` passing the *whole* state object (not a custom payload) is the right pattern here since every node reads from the same `CoachAssistantState` shape.
+2. **`add_conditional_edges(source, router, path_map)`**: the `path_map` list of possible destination node names is required alongside a router that returns `Send` objects — LangGraph uses it for static graph validation even though actual routing is dynamic.
+3. **Fan-in with variable dispatch works correctly**: `join2` has edges from both `nutrition` and `race_readiness`, but only waits for whichever ones were actually `Send`-dispatched that step (confirmed: a run with `race_readiness` excluded from `dispatch_list` still reached `join2`/`END` correctly without hanging on the un-dispatched edge).
+4. **`ainvoke()` on a Pydantic-state graph returns a dict-like top-level object** (subscriptable, e.g. `result["dispatch_list"]`), but nested Pydantic objects inside list fields (e.g. each `SpecialistReport` in `specialist_reports`) come back as real Pydantic model instances, not dicts — attribute access (`r.specialist`), not subscripting.
+5. **Structured-output token budget matters more for judgment-heavy nodes.** Race Readiness (Sonnet, synthesizing its own tool results plus two other specialists' reports) truncated mid-JSON at `max_tokens=1024`; raised the shared specialist report budget to 2048.
+6. **Real data-quality catch, surfaced by the Race Readiness agent itself**: `ReadinessSnapshot` (from `get_training_readiness`) and `LoadStatusSnapshot` (from `get_training_load_status`) both expose a field with "ACWR" in the name, but they're different quantities -- one is Garmin's readiness-contribution score for the ratio (a 0-100 "how favorable" percentile), the other is the actual acute:chronic ratio value. The agent flagged them as conflicting numbers. Renamed the readiness-side field to `acwr_readiness_factor_pct` with a clarifying docstring to prevent future confusion -- a good example of why letting agents reason over real data early surfaces real schema problems.
+7. **Full graph run against real data** (`scripts/run_graph_demo.py`): all 5 specialist reports (recovery, load, physio, nutrition, race_readiness) produced, schema-valid, genuinely cross-referential (Race Readiness explicitly reasoned over Recovery's and Load's findings rather than just restating them). Wall-clock ~110-130s for a full run (5 specialists x several sequential LLM+tool round-trips each, plus a per-tool-call subprocess spawn -- see Milestone 3 finding #3 on langchain-mcp-adapters' per-call session behavior).
+
 ## Status
 
 - M1 (scaffold) complete.
 - M2 (`garmin-mcp` server) complete — all tools built and verified against real data.
 - M3 (first specialist end-to-end) complete — Recovery node verified against real data.
-- M4+ not yet started.
+- M4 (supervisor + parallel dispatch) complete — full two-wave graph verified against real data.
+- M5+ not yet started.

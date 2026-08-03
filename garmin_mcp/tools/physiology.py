@@ -62,7 +62,7 @@ def get_training_readiness(client: Garmin, date: str) -> ReadinessSnapshot:
         feedback=latest.get("feedbackLong"),
         sleep_score_factor_pct=latest.get("sleepScoreFactorPercent"),
         recovery_time_factor_pct=latest.get("recoveryTimeFactorPercent"),
-        acwr_factor_pct=latest.get("acwrFactorPercent"),
+        acwr_readiness_factor_pct=latest.get("acwrFactorPercent"),
         hrv_factor_pct=latest.get("hrvFactorPercent"),
         stress_history_factor_pct=latest.get("stressHistoryFactorPercent"),
         recovery_time_minutes=latest.get("recoveryTime"),

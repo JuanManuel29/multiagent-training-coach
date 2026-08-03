@@ -3,7 +3,9 @@ so specialist nodes can bind a subset of its tools to a LangChain chat model.
 """
 from __future__ import annotations
 
+import json
 import sys
+from typing import Any
 
 from langchain_core.tools import BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
@@ -36,3 +38,14 @@ async def get_tools(names: set[str]) -> list[BaseTool]:
     if missing:
         raise ValueError(f"Unknown garmin-mcp tool name(s): {missing}")
     return selected
+
+
+def parse_tool_result(result: Any) -> list[dict] | dict:
+    """Decode a garmin-mcp tool's raw list-of-text-blocks return value into plain
+    dict(s) -- one dict per block if the tool returned a list of items, or a single
+    dict if it returned one object.
+    """
+    if not isinstance(result, list):
+        return result
+    parsed = [json.loads(block["text"]) for block in result if isinstance(block, dict) and "text" in block]
+    return parsed[0] if len(parsed) == 1 else parsed

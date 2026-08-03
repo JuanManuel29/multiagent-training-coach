@@ -118,7 +118,12 @@ class ReadinessSnapshot(BaseModel):
     feedback: str | None = None
     sleep_score_factor_pct: int | None = None
     recovery_time_factor_pct: int | None = None
-    acwr_factor_pct: int | None = None
+    acwr_readiness_factor_pct: int | None = None
+    """How favorable the acute:chronic ratio is as a *contributor to readiness* (higher = better).
+    NOT the ACWR ratio itself -- see LoadStatusSnapshot.acwr for the actual ratio value. Distinct
+    field names on purpose: both are Garmin outputs literally named around 'ACWR' but are different
+    quantities, which has caused reasoning agents to treat them as conflicting readings of the same
+    number."""
     hrv_factor_pct: int | None = None
     stress_history_factor_pct: int | None = None
     recovery_time_minutes: float | None = None
