@@ -1,0 +1,17 @@
+# Manual race-priority override.
+#
+# Garmin Connect's synced calendar data may or may not carry TrainingPeaks'
+# A/B/C race-priority metadata reliably (unconfirmed as of project start —
+# see docs/architecture.md once Milestone 2 verifies this). This file is the
+# authoritative source for race priority: the get_upcoming_events tool merges
+# it with whatever Garmin returns, and this file wins on conflicts.
+#
+# priority: A (primary goal race) | B (important, not the main target) | C (training race / tune-up)
+#
+# Replace the example below with real upcoming races.
+races:
+  - date: "2026-10-04"
+    name: "Example City Marathon"
+    priority: A
+    goal_time: "3:15:00"
+    notes: "Primary goal race for this cycle — replace with a real race."

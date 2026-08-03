@@ -1,0 +1,22 @@
+[project]
+name = "coach-assistant"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=0.120.2",
+    "fastapi>=0.141.1",
+    "garminconnect>=0.3.8",
+    "garth>=0.8.0",
+    "langchain-mcp-adapters>=0.3.1",
+    "langgraph>=1.2.10",
+    "langgraph-checkpoint-sqlite>=3.1.1",
+    "langsmith>=0.10.15",
+    "mcp>=2.0.0",
+    "pydantic>=2.13.4",
+    "python-dotenv>=1.2.2",
+    "pyyaml>=6.0.3",
+    "streamlit>=1.60.0",
+    "uvicorn>=0.52.1",
+]
