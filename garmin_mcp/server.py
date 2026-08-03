@@ -11,14 +11,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from mcp.server.mcpserver import MCPServer  # noqa: E402
+from mcp.server.fastmcp import FastMCP  # noqa: E402
 
 from garmin_mcp.auth import get_client  # noqa: E402
 from garmin_mcp.tools import completed as completed_tools
 from garmin_mcp.tools import physiology as physiology_tools
 from garmin_mcp.tools import planned as planned_tools
 
-mcp = MCPServer(
+mcp = FastMCP(
     "garmin-mcp",
     instructions=(
         "Tools for reasoning about a runner/triathlete's training: what was "

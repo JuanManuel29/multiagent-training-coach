@@ -21,8 +21,16 @@ See `docs/original-concept.md` for the original two-MCP-server concept this proj
 
 All 11 `garmin-mcp` tools (`get_planned_sessions`, `get_upcoming_events`, `get_completed_activities`, `get_activity_details`, `get_hrv_status`, `get_sleep_summary`, `get_resting_hr`, `get_training_readiness`, `get_training_load_status`, `get_body_battery`, `get_race_predictions`) were verified end-to-end via a real MCP client/server round-trip over stdio (`scripts/inspect_mcp.py`) against the real Garmin account — the same transport `coach_agent` will use via `langchain-mcp-adapters`.
 
+## Milestone 3 findings
+
+1. **`mcp` version pin required.** `langchain-mcp-adapters==0.3.1` declares `mcp>=1.24.0` with no upper bound, so an unconstrained resolve picks up `mcp==2.0.0` — a very recent major version that renamed `FastMCP` to `MCPServer` (`mcp.server.mcpserver.MCPServer`) and changed the `CallToolResult` API from camelCase (`isError`, `structuredContent`) to snake_case (`is_error`, `structured_content`). `langchain-mcp-adapters` isn't compatible with it yet (`ImportError: cannot import name 'RequestContext' from 'mcp.shared.context'`). Pinned `mcp>=1.24.0,<2.0.0` in `pyproject.toml` and kept `garmin_mcp/server.py` on the stable `mcp.server.fastmcp.FastMCP` API. A real example of the "imperfect APIs / unpinned transitive dependency" integration pain the original doc called out.
+2. **Two-phase specialist node pattern works well**: a LangChain (`ChatAnthropic.bind_tools`) tool-use loop against a garmin-mcp tool subset, then one raw-Anthropic-SDK `client.messages.parse(..., output_format=SpecialistReport)` call for the typed report. `ParsedMessage`'s parsed result lives at `.parsed_output` (not `.parsed`).
+3. **langchain-mcp-adapters spins up a fresh stdio subprocess connection per individual tool call** (a `ListToolsRequest` + `CallToolRequest` pair each time), rather than reusing one persistent session across a node's whole tool-use loop. Functionally correct and fine at this scale (a handful of calls per specialist), but a latency/efficiency tradeoff worth knowing about if this ever needs to scale up.
+4. **Recovery specialist verified end-to-end against real data** (`scripts/run_recovery_demo.py`): correctly identified recovery time (24% factor, ~55 hours accumulated) as the binding constraint on a day with otherwise-good HRV and sleep — genuinely explanatory, not a templated data dump.
+
 ## Status
 
 - M1 (scaffold) complete.
 - M2 (`garmin-mcp` server) complete — all tools built and verified against real data.
-- M3+ not yet started.
+- M3 (first specialist end-to-end) complete — Recovery node verified against real data.
+- M4+ not yet started.

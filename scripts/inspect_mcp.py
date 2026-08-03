@@ -43,7 +43,7 @@ async def main() -> None:
             results = {}
             for name, args in calls:
                 res = await session.call_tool(name, args)
-                if res.is_error:
+                if res.isError:
                     text = " ".join(c.text for c in res.content if hasattr(c, "text"))
                     print(f"\n=== {name} [ERROR] ===\n{text}")
                     results[name] = None
@@ -62,7 +62,7 @@ async def main() -> None:
             if completed:
                 activity_id = str(completed[0]["activity_id"])
                 res = await session.call_tool("get_activity_details", {"activity_id": activity_id})
-                if res.is_error:
+                if res.isError:
                     text = " ".join(c.text for c in res.content if hasattr(c, "text"))
                     print(f"\n=== get_activity_details [ERROR] ===\n{text}")
                 else:

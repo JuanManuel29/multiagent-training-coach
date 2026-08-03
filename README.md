@@ -25,7 +25,7 @@ Following a phased build (see `docs/architecture.md` as it fills in):
 
 - [x] M1 — Project scaffold
 - [x] M2 — `garmin-mcp` server + MCP Inspector verification
-- [ ] M3 — First specialist agent end-to-end
+- [x] M3 — First specialist agent end-to-end
 - [ ] M4 — Supervisor + parallel dispatch
 - [ ] M5 — Synthesis + human-in-the-loop
 - [ ] M6 — LangSmith observability
