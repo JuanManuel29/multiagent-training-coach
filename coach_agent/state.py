@@ -48,3 +48,4 @@ class CoachAssistantState(BaseModel):
     briefing: Briefing | None = None
     human_decision: Literal["approved", "edited", "rejected"] | None = None
     final_note: str | None = None
+    revision_feedback: str | None = None

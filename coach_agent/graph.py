@@ -1,23 +1,31 @@
 """The coach_agent graph: supervisor grounding, two parallel dispatch waves,
-join points. No synthesis or human-in-the-loop yet (Milestone 5).
+synthesis, and a conditional human-in-the-loop gate.
 
 Wave 1 (always): Recovery, Load, Physio -- independent of each other.
 Wave 2 (after wave 1 joins): Nutrition (always) and Race Readiness (only if
 dispatch_list includes it) -- both consume wave 1's reports as input context,
 which is why they can't run in the same wave as Recovery/Load (a correction
 vs. the original doc's single 5-way fan-out -- see docs/architecture.md).
+
+After wave 2 joins, Synthesis combines everything into one Briefing. If (and
+only if) it decided a coach-note draft is warranted, the graph routes to
+human_review, which calls interrupt() and pauses -- the caller resumes it via
+Command(resume=...). A rejected note loops back to synthesis once with the
+athlete's feedback folded in.
 """
 from __future__ import annotations
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from coach_agent.nodes.human_review import human_review_node
 from coach_agent.nodes.load import run_load
 from coach_agent.nodes.nutrition import run_nutrition
 from coach_agent.nodes.physio import run_physio
 from coach_agent.nodes.race_readiness import run_race_readiness
 from coach_agent.nodes.recovery import run_recovery
 from coach_agent.nodes.supervisor import ground_context, should_run_race_readiness
+from coach_agent.nodes.synthesis import run_synthesis
 from coach_agent.state import CoachAssistantState, SpecialistReport
 
 
@@ -62,6 +70,13 @@ async def race_readiness_node(state: CoachAssistantState) -> dict:
     return {"specialist_reports": [report]}
 
 
+async def synthesis_node(state: CoachAssistantState) -> dict:
+    briefing = await run_synthesis(
+        state.temporal_context, state.specialist_reports, state.revision_feedback
+    )
+    return {"briefing": briefing, "revision_feedback": None}
+
+
 async def _join(state: CoachAssistantState) -> dict:
     return {}
 
@@ -77,7 +92,13 @@ def _wave2_router(state: CoachAssistantState) -> list[Send]:
     return sends
 
 
-def build_graph():
+def _after_synthesis_router(state: CoachAssistantState) -> str:
+    if state.briefing and state.briefing.coach_note_draft:
+        return "human_review"
+    return END
+
+
+def build_graph(checkpointer=None):
     graph = StateGraph(CoachAssistantState)
 
     graph.add_node("supervisor", supervisor_node)
@@ -88,6 +109,8 @@ def build_graph():
     graph.add_node("nutrition", nutrition_node)
     graph.add_node("race_readiness", race_readiness_node)
     graph.add_node("join2", _join)
+    graph.add_node("synthesis", synthesis_node)
+    graph.add_node("human_review", human_review_node)
 
     graph.add_edge(START, "supervisor")
     graph.add_conditional_edges("supervisor", _wave1_router, ["recovery", "load", "physio"])
@@ -97,6 +120,8 @@ def build_graph():
     graph.add_conditional_edges("join1", _wave2_router, ["nutrition", "race_readiness"])
     graph.add_edge("nutrition", "join2")
     graph.add_edge("race_readiness", "join2")
-    graph.add_edge("join2", END)
+    graph.add_edge("join2", "synthesis")
+    graph.add_conditional_edges("synthesis", _after_synthesis_router, {"human_review": "human_review", END: END})
+    # human_review routes dynamically via Command(goto=...) -- to "synthesis" (rejected) or END (approved/edited)
 
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)
