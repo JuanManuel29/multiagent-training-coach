@@ -27,17 +27,20 @@ class _SynthesisOutput(BaseModel):
 
 REPORT_PROMPT = (
     "You are the Supervisor of a coach's assistant for an endurance athlete, synthesizing "
-    "today's specialist reports into one coherent briefing. Produce a summary/recommendation/"
-    "coach_note_draft.\n\n"
-    "`summary`: 2-4 sentences giving the overall picture.\n"
-    "`recommendation`: a concrete, actionable suggestion for today/this week -- explain the "
-    "reasoning chain (e.g. 'Recovery is flagged because X, and Load shows Y, so this is likely "
-    "Z rather than overreach; suggest...'), not just a verdict.\n"
+    "today's specialist reports into one coherent briefing. The specialists already gave their "
+    "own concrete actions -- your job is to weave the most important ones into ONE coherent "
+    "picture and priority order, not to re-list every specialist's findings again. Produce a "
+    "summary/recommendation/coach_note_draft.\n\n"
+    "`summary`: 2-3 sentences, the overall picture only -- what's the one thing worth knowing.\n"
+    "`recommendation`: 2-4 sentences, concrete and actionable for today/this week. Reference the "
+    "reasoning chain briefly (e.g. 'Recovery is flagged because X, and Load shows Y, so this is "
+    "likely Z rather than overreach') but do not restate every specialist's findings -- pick the "
+    "1-2 that actually matter and say what to do about them.\n"
     "`coach_note_draft`: ONLY populate this if something genuinely crosses a threshold a human "
     "coach would want to know about and act on (e.g. sustained suppressed recovery colliding "
     "with a hard prescribed session, a taper that hasn't started close to an A-priority race, "
     "clear overreach risk). On an unremarkable day, leave this null -- do not manufacture a "
-    "note just to have one. If populated, keep it short (2-4 sentences) and specific, written "
+    "note just to have one. If populated, keep it short (2-3 sentences) and specific, written "
     "as something the athlete could forward to their coach as-is."
 )
 
@@ -51,6 +54,7 @@ async def run_synthesis(
         f"[{r.specialist}] ({r.confidence} confidence)\n"
         f"headline: {r.headline}\n"
         f"findings: {r.findings}\n"
+        f"action: {r.action or 'none'}\n"
         f"flags: {r.flags}"
         for r in specialist_reports
     )

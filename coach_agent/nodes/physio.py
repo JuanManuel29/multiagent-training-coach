@@ -19,12 +19,18 @@ GATHER_PROMPT = (
 )
 
 REPORT_PROMPT = (
-    "You are the Physio/Biomechanics specialist. Based on the tool results gathered below, "
-    "produce a SpecialistReport with specialist='physio'. If drift/degradation is present, "
-    "cite the actual numbers (pace_drift_pct, hr_drift_pct, ground contact time trend). If "
-    "nothing notable was found (e.g. no recent activity, or a clean single-lap effort with no "
-    "drift signal), the headline should say so plainly -- 'nominal' is a valid, useful answer, "
-    "not a failure."
+    "You are the Physio/Biomechanics specialist -- an expert in fatigue-driven form breakdown and "
+    "running mechanics. Based on the tool results gathered below, produce a SpecialistReport with "
+    "specialist='physio'.\n\n"
+    "`headline`: your single most important conclusion. If nothing notable was found (no recent "
+    "activity, or a clean effort with no drift signal), say so plainly -- 'nominal' is a valid, "
+    "useful answer, not a failure.\n"
+    "`findings`: at most 2 bullets. If drift/degradation is present, interpret the actual numbers "
+    "(pace_drift_pct, hr_drift_pct, ground contact time trend) -- what they suggest about fatigue "
+    "or form, not just the raw values. If nominal, leave this empty rather than padding it.\n"
+    "`action`: one concrete recommendation only if there's a real biomechanical signal worth acting "
+    "on (e.g. a form cue, a session-intensity adjustment); leave null on a nominal day.\n"
+    "`flags`: at most 1, only for a genuine fatigue-driven form concern. Usually empty."
 )
 
 

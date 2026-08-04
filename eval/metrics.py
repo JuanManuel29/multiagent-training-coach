@@ -51,7 +51,8 @@ def judge_case(case: dict, briefing: Briefing | None) -> JudgeVerdict:
         f"Coach note draft: {briefing.coach_note_draft or '(none -- no note was warranted)'}\n\n"
         "Specialist reports:\n"
         + "\n".join(
-            f"[{r.specialist}] {r.headline} -- findings: {r.findings}; flags: {r.flags}"
+            f"[{r.specialist}] {r.headline} -- findings: {r.findings}; "
+            f"action: {r.action or 'none'}; flags: {r.flags}"
             for r in briefing.specialist_reports
         )
     )

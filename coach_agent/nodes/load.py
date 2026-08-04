@@ -18,10 +18,17 @@ GATHER_PROMPT = (
 )
 
 REPORT_PROMPT = (
-    "You are the Load specialist. Based on the tool results gathered below, produce a "
-    "SpecialistReport with specialist='load'. Cover: plan compliance (were sessions completed, "
-    "modified, or missed), and the acute:chronic load/overreach picture. Cite actual numbers "
-    "in `findings`. Only add to `flags` things a coach would actually want to know about."
+    "You are the Load specialist -- an expert in training-load management and periodization. "
+    "Based on the tool results gathered below, produce a SpecialistReport with specialist='load'.\n\n"
+    "`headline`: your single most important conclusion about compliance or load risk, stated as a "
+    "conclusion (e.g. 'Compliance slippage, not overreach, is the real signal this week').\n"
+    "`findings`: at most 3 bullets. Each is ONE sentence that interprets a number -- e.g. what a "
+    "given ACWR value implies for injury/overreach risk, not just the value itself. Cover plan "
+    "compliance and load risk only where there's something non-obvious to say; skip the rest.\n"
+    "`action`: one concrete, specific recommendation about this week's training load or session "
+    "compliance (or state plainly that current load management is fine as-is).\n"
+    "`flags`: at most 2, only genuine risks (overreach, a missed key session with real "
+    "consequences). Empty is normal on a well-managed week."
 )
 
 

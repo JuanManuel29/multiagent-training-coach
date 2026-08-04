@@ -55,3 +55,16 @@ async def gather_and_report(
         messages=[{"role": "user", "content": f"{user_content}\n\nTool results:\n{transcript}"}],
         output_format=SpecialistReport,
     )
+
+
+def format_report_context(label: str, report: SpecialistReport) -> str:
+    """Compact summary of another specialist's report, for nodes (Nutrition, Race
+    Readiness) that consume prior reports as input context. Deliberately terse --
+    just enough for the consuming specialist to reason from, not enough to invite
+    copy-pasting it back out as if it were a new finding.
+    """
+    flags = "; ".join(report.flags) if report.flags else "none"
+    return (
+        f"{label}: {report.headline} "
+        f"(action: {report.action or 'none'}; flags: {flags})"
+    )

@@ -147,13 +147,16 @@ def render_specialist_report(report: SpecialistReport) -> None:
             st.markdown(f"**{icon} {label}**")
             st.badge(report.confidence, color=CONFIDENCE_COLOR.get(report.confidence, "gray"))
         st.caption(report.headline)
-        with st.expander("Details", icon=":material/list:"):
-            for f in report.findings:
-                st.markdown(f"- {f}")
-            if report.flags:
-                st.markdown("**Flags**")
-                for fl in report.flags:
-                    st.warning(fl, icon=":material/flag:")
+        if report.action:
+            st.markdown(f":material/arrow_forward: **{report.action}**")
+        if report.findings or report.flags:
+            with st.expander("Details", icon=":material/list:"):
+                for f in report.findings:
+                    st.markdown(f"- {f}")
+                if report.flags:
+                    st.markdown("**Flags**")
+                    for fl in report.flags:
+                        st.warning(fl, icon=":material/flag:")
 
 
 def render_briefing(briefing: Briefing) -> None:

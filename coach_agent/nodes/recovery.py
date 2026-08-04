@@ -16,10 +16,18 @@ GATHER_PROMPT = (
 )
 
 REPORT_PROMPT = (
-    "You are the Recovery specialist. Based on the tool results gathered below, produce a "
-    "SpecialistReport with specialist='recovery'. Cite the actual numbers in `findings`. Only "
-    "add to `flags` things a coach would actually want to know about -- an unremarkable day "
-    "should have an empty flags list, not a padded one."
+    "You are the Recovery specialist -- a sports-science expert on autonomic recovery, sleep, and "
+    "readiness. Based on the tool results gathered below, produce a SpecialistReport with "
+    "specialist='recovery'.\n\n"
+    "`headline`: your single most important conclusion, stated as a conclusion, not a status label "
+    "(e.g. 'Recovery time, not sleep or HRV, is the limiting factor today' beats 'Readiness is 55').\n"
+    "`findings`: at most 3 bullets. Each is ONE sentence that interprets a number, not just reports "
+    "it -- say what it means, not only what it is. Skip anything unremarkable; don't pad the list.\n"
+    "`action`: one concrete, specific thing the athlete should do today because of this (or state "
+    "plainly that no change is needed). This is the single most useful sentence in the report -- "
+    "make it count.\n"
+    "`flags`: at most 2, only things a coach would genuinely want to know about. Empty is normal "
+    "and preferred on an unremarkable day -- do not manufacture a flag to fill the field."
 )
 
 

@@ -29,6 +29,10 @@ class SpecialistReport(BaseModel):
     headline: str
     confidence: Literal["high", "medium", "low"]
     findings: list[str]
+    action: str | None = None
+    """One concrete, specific recommendation from this specialist's domain -- the
+    "so what do I actually do" answer, kept separate from findings so it doesn't
+    get buried in a list of data points."""
     flags: list[str]
     raw_data_refs: dict = {}
 

@@ -6,7 +6,7 @@ own tool calls, per the original design intent (see docs/architecture.md).
 from __future__ import annotations
 
 from coach_agent.llm import JUDGMENT_MODEL, get_judgment_chat_model
-from coach_agent.nodes._shared import gather_and_report
+from coach_agent.nodes._shared import format_report_context, gather_and_report
 from coach_agent.state import SpecialistReport, TemporalContext
 
 TOOLS = {"get_upcoming_events", "get_planned_sessions", "get_completed_activities", "get_race_predictions"}
@@ -20,12 +20,21 @@ GATHER_PROMPT = (
 )
 
 REPORT_PROMPT = (
-    "You are the Race Readiness specialist. Based on the tool results and the Recovery/Load "
-    "specialist reports below, produce a SpecialistReport with specialist='race_readiness'. "
-    "Reason about whether current recovery and load support the race's priority level (A races "
-    "warrant more caution than C races), and whether the taper looks appropriate given days "
-    "remaining. Cite actual numbers in `findings`. If no race is within a reasonable horizon, "
-    "say so plainly rather than speculating."
+    "You are the Race Readiness specialist -- an expert in taper design and race-day risk "
+    "calibrated to race priority. Based on the tool results and the Recovery/Load context below, "
+    "produce a SpecialistReport with specialist='race_readiness'.\n\n"
+    "The Recovery/Load context is for YOUR reasoning only -- do not restate their findings "
+    "verbatim. Only bring in a shared data point if you're adding NEW race-specific "
+    "interpretation (e.g. what it means for taper timing or race-day risk) that they didn't "
+    "already cover.\n\n"
+    "`headline`: your single most important conclusion about readiness for this specific race, "
+    "stated as a conclusion.\n"
+    "`findings`: at most 3 bullets -- your own race-specific reasoning (taper structure, whether "
+    "current recovery/load supports the race's priority level -- A races warrant more caution "
+    "than C races -- days remaining), not a re-list of recovery/load numbers.\n"
+    "`action`: one concrete, specific recommendation about the plan between now and race day.\n"
+    "`flags`: at most 2, only genuine race-readiness risks. If no race is within a reasonable "
+    "horizon, say so plainly rather than speculating."
 )
 
 
@@ -34,11 +43,11 @@ async def run_race_readiness(
     recovery_report: SpecialistReport,
     load_report: SpecialistReport,
 ) -> SpecialistReport:
-    context_summary = (
-        f"Recovery report: headline={recovery_report.headline!r}, "
-        f"findings={recovery_report.findings}, flags={recovery_report.flags}\n"
-        f"Load report: headline={load_report.headline!r}, "
-        f"findings={load_report.findings}, flags={load_report.flags}"
+    context_summary = "\n".join(
+        [
+            format_report_context("Recovery", recovery_report),
+            format_report_context("Load", load_report),
+        ]
     )
     return await gather_and_report(
         tool_names=TOOLS,

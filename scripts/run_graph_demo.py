@@ -31,6 +31,8 @@ async def main() -> None:
         print(f"headline: {r.headline}")
         for f in r.findings:
             print(f"  - {f}")
+        if r.action:
+            print(f"  action: {r.action}")
         if r.flags:
             print(f"  FLAGS: {r.flags}")
 
