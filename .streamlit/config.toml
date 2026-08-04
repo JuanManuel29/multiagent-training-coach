@@ -1,0 +1,67 @@
+# baseFontSize, showSidebarBorder, and chartCategoricalColors are only valid
+# under the top-level [theme] table in this Streamlit version -- not per
+# light/dark mode (verified against streamlit/config.py's _create_theme_options
+# registrations). Everything else below is mode-specific.
+[theme]
+baseFontSize = 15
+showSidebarBorder = true
+chartCategoricalColors = ["#0EA472", "#2563EB", "#D97706", "#DC2626", "#7C3AED", "#64748B"]
+
+[theme.light]
+primaryColor = "#0EA472"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+linkColor = "#0EA472"
+borderColor = "#E2E8F0"
+codeBackgroundColor = "#F1F5F9"
+
+greenColor = "#0EA472"
+redColor = "#DC2626"
+orangeColor = "#D97706"
+blueColor = "#2563EB"
+violetColor = "#7C3AED"
+grayColor = "#64748B"
+
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
+baseRadius = "12px"
+buttonRadius = "12px"
+showWidgetBorder = true
+linkUnderline = false
+
+[theme.dark]
+primaryColor = "#34D399"
+backgroundColor = "#0B1120"
+secondaryBackgroundColor = "#151E2E"
+textColor = "#E2E8F0"
+linkColor = "#34D399"
+borderColor = "#263349"
+codeBackgroundColor = "#151E2E"
+
+greenColor = "#34D399"
+redColor = "#F87171"
+orangeColor = "#FBBF24"
+blueColor = "#60A5FA"
+violetColor = "#A78BFA"
+grayColor = "#94A3B8"
+
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
+baseRadius = "12px"
+buttonRadius = "12px"
+showWidgetBorder = true
+linkUnderline = false
+
+[theme.light.sidebar]
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#F1F5F9"
+borderColor = "#E2E8F0"
+
+[theme.dark.sidebar]
+backgroundColor = "#0F1829"
+secondaryBackgroundColor = "#151E2E"
+borderColor = "#263349"
+
+[server]
+runOnSave = true

@@ -31,7 +31,7 @@ Following a phased build (see `docs/architecture.md` as it fills in):
 - [x] M5 — Synthesis + human-in-the-loop
 - [x] M6 — LangSmith observability
 - [x] M7 — Evaluation harness (retrospective backtesting)
-- [ ] M8 — Streamlit UI
+- [x] M8 — Streamlit UI
 - [ ] M9 — Deployment + full portfolio writeup
 
 ## Setup
@@ -42,6 +42,14 @@ cp .env.example .env   # fill in ANTHROPIC_API_KEY, GARMIN_EMAIL, GARMIN_PASSWOR
 ```
 
 Edit `config/races.yaml` with your real upcoming races and priorities.
+
+## Running the UI
+
+```bash
+streamlit run ui/streamlit_app.py
+```
+
+Pick a date in the sidebar (defaults to today) and run today's briefing. If synthesis drafts a coach note, an explicit approve / edit / reject panel appears — nothing is ever sent automatically.
 
 ## Evaluation
 
