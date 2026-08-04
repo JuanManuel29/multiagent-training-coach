@@ -1,13 +1,25 @@
 """Supervisor: grounds temporal context and decides which specialists to dispatch.
 
-Today's date always comes from the wall clock, never the LLM. cycle_position is a
-short judgment call (Sonnet) over the upcoming-race horizon; a real per-query intent
-parser (e.g. "just checking in" vs "race readiness question") is a later refinement --
-for now dispatch is a fixed policy: always run Recovery/Load/Physio/Nutrition, and
-Race Readiness only when a race is within RACE_READINESS_HORIZON_DAYS.
+Today's date always comes from the wall clock, never the LLM -- with one narrow
+exception: the eval harness (eval/run_backtest.py) sets COACH_ASSISTANT_EVAL_DATE to
+simulate running the system on a past date, since Garmin's history-by-date tools
+(get_hrv_data(date), get_training_readiness(date), etc.) return genuine historical
+values for any date, making real retrospective backtesting possible against real data
+rather than mocked fixtures. Production runs never set this env var. Note:
+get_upcoming_events (garmin_mcp/tools/planned.py) still computes days_until from the
+*real* current date internally, not this override, so backtesting a race-adjacent
+past date can show anachronistic race-proximity info -- a known, documented eval
+harness limitation rather than something worth engineering around for one flag.
+
+cycle_position is a short judgment call (Sonnet) over the upcoming-race horizon; a
+real per-query intent parser (e.g. "just checking in" vs "race readiness question")
+is a later refinement -- for now dispatch is a fixed policy: always run
+Recovery/Load/Physio/Nutrition, and Race Readiness only when a race is within
+RACE_READINESS_HORIZON_DAYS.
 """
 from __future__ import annotations
 
+import os
 from datetime import date
 
 from coach_agent.llm import JUDGMENT_MODEL, get_anthropic_client
@@ -25,7 +37,7 @@ CYCLE_POSITION_PROMPT = (
 
 
 async def ground_context() -> TemporalContext:
-    today = date.today().isoformat()
+    today = os.environ.get("COACH_ASSISTANT_EVAL_DATE") or date.today().isoformat()
 
     events_tools = await get_tools({"get_upcoming_events"})
     raw_events = await events_tools[0].ainvoke({"horizon_days": 180})

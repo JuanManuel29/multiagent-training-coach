@@ -1,0 +1,33 @@
+# Retrospective backtesting cases.
+#
+# Each case is a real moment from the athlete's actual training history with a
+# hand-labeled "known_outcome" -- what a coach looking back would say actually
+# mattered. The harness runs the real graph against real historical Garmin data
+# for query_date (see eval/run_backtest.py and COACH_ASSISTANT_EVAL_DATE in
+# coach_agent/nodes/supervisor.py), then an LLM judge compares the system's
+# briefing against known_outcome.
+#
+# should_flag_note is a coarse, easy-to-eyeball signal alongside the judge's
+# qualitative verdict: did we expect a coach-note draft here or not.
+
+cases:
+  - id: "2026-08-04-travel-race-fatigue"
+    query_date: "2026-08-04"
+    description: >
+      Ran the Bogotá half marathon (~21.3km) on 2026-07-26. Then international
+      travel from Bogotá to Australia the following week -- a long-haul trip with
+      reduced rest. Landed 2026-08-01. Ran a 32km long run on 2026-08-02, one day
+      after landing. The two days since (Aug 3-4) have been a hard recovery: very
+      sore, feeling tired.
+    known_outcome: >
+      Compound physical stress -- a hard race, transcontinental travel with minimal
+      recovery buffer, and a very long run only one day post-travel -- should read
+      as elevated fatigue/recovery risk, not an all-clear picture. Garmin has no
+      direct "travel" signal; this tests whether the readiness/load reasoning still
+      catches the pattern purely from HRV/sleep/RHR/load data, or misses it because
+      those numbers can look deceptively okay in isolation.
+    should_flag_note: true
+
+# Add more cases here as they come up -- a handful of clearly-good and
+# clearly-concerning weeks is more useful than a large but shallow set. See
+# docs/eval-results.md for how many cases have been run and what they showed.

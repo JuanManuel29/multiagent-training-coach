@@ -9,8 +9,9 @@ This is a portfolio project demonstrating MCP tool servers, LangGraph multi-agen
 ```
 User query
    -> Supervisor (grounds today's date, training-cycle position, next race)
-   -> parallel dispatch: Recovery, Load, Physio, Race Readiness
-   -> Nutrition (sequential, consumes the above — heuristic-only, no data feed of its own)
+   -> wave 1, parallel: Recovery, Load, Physio (mutually independent)
+   -> wave 2, parallel: Nutrition (heuristic, no data feed) + Race Readiness (if a race is upcoming)
+        both consume wave 1's reports rather than re-deriving data
    -> Synthesis (explanatory briefing, not just a verdict)
    -> conditional human-in-the-loop gate (only when a coach-note draft is warranted)
 ```
@@ -29,7 +30,7 @@ Following a phased build (see `docs/architecture.md` as it fills in):
 - [x] M4 — Supervisor + parallel dispatch
 - [x] M5 — Synthesis + human-in-the-loop
 - [x] M6 — LangSmith observability
-- [ ] M7 — Evaluation harness (retrospective backtesting)
+- [x] M7 — Evaluation harness (retrospective backtesting)
 - [ ] M8 — Streamlit UI
 - [ ] M9 — Deployment + full portfolio writeup
 
@@ -41,6 +42,10 @@ cp .env.example .env   # fill in ANTHROPIC_API_KEY, GARMIN_EMAIL, GARMIN_PASSWOR
 ```
 
 Edit `config/races.yaml` with your real upcoming races and priorities.
+
+## Evaluation
+
+Retrospective backtesting against real historical Garmin data (`eval/`), not synthetic scenarios — see `docs/eval-results.md` for cases run so far and their LLM-judged verdicts. Intentionally small-scale and growing incrementally; most portfolio agent projects skip evaluation entirely, so having any real methodology here is the point.
 
 ## Scope notes
 
