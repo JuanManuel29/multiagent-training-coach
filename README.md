@@ -28,7 +28,7 @@ Following a phased build (see `docs/architecture.md` as it fills in):
 - [x] M3 — First specialist agent end-to-end
 - [x] M4 — Supervisor + parallel dispatch
 - [x] M5 — Synthesis + human-in-the-loop
-- [ ] M6 — LangSmith observability
+- [x] M6 — LangSmith observability
 - [ ] M7 — Evaluation harness (retrospective backtesting)
 - [ ] M8 — Streamlit UI
 - [ ] M9 — Deployment + full portfolio writeup

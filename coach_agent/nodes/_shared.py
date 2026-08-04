@@ -9,7 +9,7 @@ from __future__ import annotations
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-from coach_agent.llm import get_anthropic_client
+from coach_agent.llm import parse_structured
 from coach_agent.mcp_client import get_tools
 from coach_agent.state import SpecialistReport
 
@@ -48,15 +48,10 @@ async def gather_and_report(
 
     transcript = "\n\n".join(gathered) or "(no tool calls were made)"
 
-    anthro = get_anthropic_client()
-    response = anthro.messages.parse(
+    return parse_structured(
         model=report_model,
         max_tokens=2048,
         system=report_system_prompt,
         messages=[{"role": "user", "content": f"{user_content}\n\nTool results:\n{transcript}"}],
         output_format=SpecialistReport,
     )
-    report = response.parsed_output
-    if report is None:
-        raise RuntimeError("Specialist failed to produce a structured report")
-    return report

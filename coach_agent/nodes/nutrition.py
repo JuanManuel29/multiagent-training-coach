@@ -5,7 +5,7 @@ reports rather than calling any garmin-mcp tool directly.
 """
 from __future__ import annotations
 
-from coach_agent.llm import SPECIALIST_MODEL, get_anthropic_client
+from coach_agent.llm import SPECIALIST_MODEL, parse_structured
 from coach_agent.state import SpecialistReport, TemporalContext
 
 REPORT_PROMPT = (
@@ -30,8 +30,7 @@ async def run_nutrition(
         f"Load report: headline={load_report.headline!r}, "
         f"findings={load_report.findings}, flags={load_report.flags}"
     )
-    anthro = get_anthropic_client()
-    response = anthro.messages.parse(
+    return parse_structured(
         model=SPECIALIST_MODEL,
         max_tokens=2048,
         system=REPORT_PROMPT,
@@ -43,7 +42,3 @@ async def run_nutrition(
         ],
         output_format=SpecialistReport,
     )
-    report = response.parsed_output
-    if report is None:
-        raise RuntimeError("Nutrition specialist failed to produce a structured report")
-    return report

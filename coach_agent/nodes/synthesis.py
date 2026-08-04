@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from coach_agent.llm import JUDGMENT_MODEL, get_anthropic_client
+from coach_agent.llm import JUDGMENT_MODEL, parse_structured
 from coach_agent.state import Briefing, SpecialistReport, TemporalContext
 
 
@@ -66,8 +66,7 @@ async def run_synthesis(
             f"feedback -- revise accordingly: {revision_feedback}"
         )
 
-    anthro = get_anthropic_client()
-    response = anthro.messages.parse(
+    output = parse_structured(
         model=JUDGMENT_MODEL,
         max_tokens=2048,
         output_config={"effort": "high"},
@@ -75,9 +74,6 @@ async def run_synthesis(
         messages=[{"role": "user", "content": user_content}],
         output_format=_SynthesisOutput,
     )
-    output = response.parsed_output
-    if output is None:
-        raise RuntimeError("Synthesis failed to produce a structured briefing")
     return Briefing(
         summary=output.summary,
         specialist_reports=specialist_reports,
