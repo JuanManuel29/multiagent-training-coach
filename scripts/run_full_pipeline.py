@@ -1,10 +1,10 @@
 """Milestone 5 verification: one real end-to-end run through the full graph
-(real specialists -> synthesis -> conditional human-in-the-loop gate), backed
-by the SQLite checkpointer. If synthesis decides a coach note is warranted,
-prints the interrupt payload and exits without resuming -- run again with
-`resume` to approve it in a separate process, proving the same cross-process
-persistence Milestone 5's synthetic test already established, this time on a
-real run.
+(real specialists -> synthesis -> human-in-the-loop review gate), backed by
+the SQLite checkpointer. Synthesis always produces a coach_note_draft now (see
+nodes/synthesis.py -- Phase 7), so every run interrupts for review; prints the
+interrupt payload and exits without resuming -- run again with `resume` to
+approve it in a separate process, proving the same cross-process persistence
+Milestone 5's synthetic test already established, this time on a real run.
 """
 from __future__ import annotations
 
@@ -34,15 +34,23 @@ async def run() -> None:
         elapsed = time.monotonic() - start
         print(f"Elapsed: {elapsed:.1f}s")
 
+        for report in result.get("specialist_reports", []):
+            print(f"\n=== {report.specialist} ({report.confidence} confidence) ===")
+            print("headline:", report.headline)
+            for f in report.findings:
+                print(" -", f)
+            print("action:", report.action or "(none)")
+            print("flags:", "; ".join(report.flags) if report.flags else "(none)")
+
         interrupts = result.get("__interrupt__")
         if interrupts:
-            print("\nSynthesis decided a coach note IS warranted. Interrupted, awaiting approval.")
+            print("\nInterrupted, awaiting review of the coach note.")
             print("Interrupt payload:", interrupts[0].value)
             print('\nRun `uv run python scripts/run_full_pipeline.py resume` to approve it.')
             return
 
         briefing = result["briefing"]
-        print("\nNo coach note warranted -- quiet day.")
+        print("\nNo interrupt raised (unexpected -- every run should reach human_review).")
         print("Summary:", briefing.summary)
         print("Recommendation:", briefing.recommendation)
 

@@ -178,8 +178,12 @@ def render_briefing(briefing: Briefing) -> None:
 def render_hitl_panel(thread_id: str, coach_note_draft: str) -> None:
     with st.container(key="hitl_panel"):
         with st.container(border=True):
-            st.markdown("#### :material/mail: Coach note pending your review")
-            st.caption("The system drafted this note but never sends anything without your explicit approval.")
+            st.markdown("#### :material/mail: Note for your coach -- review before sending")
+            st.caption(
+                "Written for your coach, but you and your coach can both read it. It says whether "
+                "anything about the plan should change, or that things are fine as-is. Nothing is "
+                "sent without your explicit approval below."
+            )
             st.info(coach_note_draft)
 
             mode = st.session_state.setdefault(f"hitl_mode_{thread_id}", None)

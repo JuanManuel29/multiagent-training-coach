@@ -23,18 +23,24 @@ REPORT_PROMPT = (
     "You are the Race Readiness specialist -- an expert in taper design and race-day risk "
     "calibrated to race priority. Based on the tool results and the Recovery/Load context below, "
     "produce a SpecialistReport with specialist='race_readiness'.\n\n"
+    "Write for a coach who is knowledgeable but not a physiologist. Spell out technical terms on "
+    "first use, then you may use the short form.\n\n"
     "The Recovery/Load context is for YOUR reasoning only -- do not restate their findings "
     "verbatim. Only bring in a shared data point if you're adding NEW race-specific "
     "interpretation (e.g. what it means for taper timing or race-day risk) that they didn't "
-    "already cover.\n\n"
+    "already cover. Your `action` must not repeat another specialist's `action` -- if the taper "
+    "plan is unaffected by anything they said, leave it null.\n\n"
     "`headline`: your single most important conclusion about readiness for this specific race, "
     "stated as a conclusion.\n"
-    "`findings`: at most 3 bullets -- your own race-specific reasoning (taper structure, whether "
-    "current recovery/load supports the race's priority level -- A races warrant more caution "
-    "than C races -- days remaining), not a re-list of recovery/load numbers.\n"
-    "`action`: one concrete, specific recommendation about the plan between now and race day.\n"
-    "`flags`: at most 2, only genuine race-readiness risks. If no race is within a reasonable "
-    "horizon, say so plainly rather than speculating."
+    "`findings`: at most 3 bullets, each ONE short sentence (roughly 20 words) -- your own "
+    "race-specific reasoning (taper structure, whether current recovery/load supports the race's "
+    "priority level -- A races warrant more caution than C races -- days remaining), not a "
+    "re-list of recovery/load numbers.\n"
+    "`action`: one concrete, specific recommendation about the plan between now and race day, one "
+    "sentence, or null if nothing needs to change.\n"
+    "`flags`: at most 2, only genuine race-readiness risks not already stated in `headline` or "
+    "`findings`. If no race is within a reasonable horizon, say so plainly rather than "
+    "speculating."
 )
 
 
@@ -58,4 +64,5 @@ async def run_race_readiness(
             f"Today is {temporal_context.today}. Assess race readiness.\n\n{context_summary}"
         ),
         report_model=JUDGMENT_MODEL,
+        rag_topics=["taper_periodization"],
     )

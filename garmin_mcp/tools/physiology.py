@@ -13,6 +13,48 @@ from garmin_mcp.schemas import (
     SleepSnapshot,
 )
 
+# Garmin returns several fields as raw SCREAMING_SNAKE_CASE enum strings (e.g.
+# "AEROBIC_LOW_SHORTAGE") that mean nothing to a coach and, left as-is, get echoed
+# verbatim by specialist LLMs into user-facing reports. Known values are translated
+# to plain phrases here, at the data boundary, so no prompt-side instruction can be
+# skipped or forgotten. Anything not in this table falls back to a de-snaked,
+# lowercased phrase via _humanize() rather than leaking the raw enum.
+_TRAINING_STATUS_PHRASES = {
+    "PRODUCTIVE": "training load is effectively building fitness",
+    "MAINTAINING": "training load is maintaining current fitness, not building it",
+    "PEAKING": "training load indicates a peak fitness state",
+    "OVERREACHING": "training load is pushing into overreach territory",
+    "RECOVERY": "training load is in a planned recovery phase",
+    "UNPRODUCTIVE": "training load isn't translating into fitness gains",
+    "DETRAINING": "training load is too low to maintain current fitness",
+    "STRAINED": "training load is straining recovery capacity",
+    "NO_STATUS": "not enough recent data to assess training status",
+}
+
+_ACWR_STATUS_PHRASES = {
+    "HIGH_RISK": "acute:chronic workload ratio is in the high-risk range for injury",
+    "OPTIMAL": "acute:chronic workload ratio is in the optimal training range",
+    "LOW_RISK": "acute:chronic workload ratio is in the low-risk range",
+    "MODERATE": "acute:chronic workload ratio is in a moderate-risk range",
+    "DETRAINING": "acute:chronic workload ratio suggests detraining (too little recent load)",
+}
+
+_LOAD_BALANCE_PHRASES = {
+    "AEROBIC_LOW_SHORTAGE": "aerobic training volume is below what's needed to build base fitness",
+    "ANAEROBIC_LOW_SHORTAGE": "anaerobic (high-intensity) training volume is below target",
+    "HIGH_ANAEROBIC_SHORTAGE": "anaerobic (high-intensity) training volume is well below target",
+    "LOW_ANAEROBIC_SHORTAGE": "anaerobic (high-intensity) training volume is slightly below target",
+    "BALANCED": "aerobic and anaerobic training load are well balanced",
+}
+
+
+def _humanize(value: str | None, table: dict[str, str]) -> str | None:
+    if value is None:
+        return None
+    if value in table:
+        return table[value]
+    return value.replace("_", " ").lower()
+
 
 def get_hrv_status(client: Garmin, date: str) -> HrvSnapshot:
     raw = client.get_hrv_data(date) or {}
@@ -22,7 +64,7 @@ def get_hrv_status(client: Garmin, date: str) -> HrvSnapshot:
         date=date,
         last_night_avg=summary.get("lastNightAvg"),
         weekly_avg=summary.get("weeklyAvg"),
-        status=summary.get("status"),
+        status=_humanize(summary.get("status"), {}),
         baseline_low=baseline.get("balancedLow"),
         baseline_high=baseline.get("balancedUpper"),
     )
@@ -38,7 +80,7 @@ def get_sleep_summary(client: Garmin, date: str) -> SleepSnapshot:
         light_sleep_secs=daily.get("lightSleepSeconds"),
         rem_sleep_secs=daily.get("remSleepSeconds"),
         awake_secs=daily.get("awakeSleepSeconds"),
-        sleep_score_feedback=daily.get("sleepScoreFeedback"),
+        sleep_score_feedback=_humanize(daily.get("sleepScoreFeedback"), {}),
         avg_overnight_hrv=raw.get("avgOvernightHrv"),
         resting_hr=daily.get("avgHeartRate"),
     )
@@ -87,13 +129,17 @@ def get_training_load_status(client: Garmin, date: str) -> LoadStatusSnapshot:
 
     return LoadStatusSnapshot(
         date=date,
-        training_status_feedback=status.get("trainingStatusFeedbackPhrase"),
+        training_status_feedback=_humanize(
+            status.get("trainingStatusFeedbackPhrase"), _TRAINING_STATUS_PHRASES
+        ),
         vo2max=vo2max,
         acute_load=acute.get("dailyTrainingLoadAcute"),
         chronic_load=acute.get("dailyTrainingLoadChronic"),
         acwr=acute.get("dailyAcuteChronicWorkloadRatio"),
-        acwr_status=acute.get("acwrStatus"),
-        load_balance_feedback=balance.get("trainingBalanceFeedbackPhrase"),
+        acwr_status=_humanize(acute.get("acwrStatus"), _ACWR_STATUS_PHRASES),
+        load_balance_feedback=_humanize(
+            balance.get("trainingBalanceFeedbackPhrase"), _LOAD_BALANCE_PHRASES
+        ),
     )
 
 

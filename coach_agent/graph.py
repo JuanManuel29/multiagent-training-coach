@@ -1,5 +1,5 @@
 """The coach_agent graph: supervisor grounding, two parallel dispatch waves,
-synthesis, and a conditional human-in-the-loop gate.
+synthesis, and a human-in-the-loop review gate.
 
 Wave 1 (always): Recovery, Load, Physio -- independent of each other.
 Wave 2 (after wave 1 joins): Nutrition (always) and Race Readiness (only if
@@ -7,8 +7,9 @@ dispatch_list includes it) -- both consume wave 1's reports as input context,
 which is why they can't run in the same wave as Recovery/Load (a correction
 vs. the original doc's single 5-way fan-out -- see docs/architecture.md).
 
-After wave 2 joins, Synthesis combines everything into one Briefing. If (and
-only if) it decided a coach-note draft is warranted, the graph routes to
+After wave 2 joins, Synthesis combines everything into one Briefing, always
+including a coach_note_draft (see nodes/synthesis.py -- it's a standing artifact
+for the coach now, not a conditional alert). Every run therefore routes to
 human_review, which calls interrupt() and pauses -- the caller resumes it via
 Command(resume=...). A rejected note loops back to synthesis once with the
 athlete's feedback folded in.
@@ -38,7 +39,10 @@ async def supervisor_node(state: CoachAssistantState) -> dict:
     dispatch = ["recovery", "load", "physio", "nutrition"]
     if should_run_race_readiness(ctx):
         dispatch.append("race_readiness")
-    return {"temporal_context": ctx, "dispatch_list": dispatch}
+    # Explicit reset (not just operator.add's default-empty) -- see
+    # state._reset_or_append -- so a retry on a reused thread_id after a prior
+    # partial run doesn't append new reports to the stale ones already checkpointed.
+    return {"temporal_context": ctx, "dispatch_list": dispatch, "specialist_reports": []}
 
 
 async def recovery_node(state: CoachAssistantState) -> dict:
@@ -93,7 +97,9 @@ def _wave2_router(state: CoachAssistantState) -> list[Send]:
 
 
 def _after_synthesis_router(state: CoachAssistantState) -> str:
-    if state.briefing and state.briefing.coach_note_draft:
+    # synthesis always produces a coach_note_draft now (see nodes/synthesis.py) --
+    # every run gets a standing review step before the note is considered final.
+    if state.briefing:
         return "human_review"
     return END
 

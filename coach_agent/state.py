@@ -1,10 +1,23 @@
 """Shared state/report schemas for the coach_agent graph."""
 from __future__ import annotations
 
-import operator
 from typing import Annotated, Literal
 
 from pydantic import BaseModel
+
+
+def _reset_or_append(
+    existing: list["SpecialistReport"], new: list["SpecialistReport"]
+) -> list["SpecialistReport"]:
+    """Reducer for specialist_reports. Behaves like operator.add (append), except an
+    explicitly empty list from the new value is treated as a reset rather than a no-op.
+    supervisor_node -- the first node on every run -- passes [] to clear any reports left
+    over from a prior invocation on the same thread_id (e.g. a retry after a previous run
+    crashed mid-graph, which would otherwise leave stale checkpointed reports that get
+    appended to instead of replaced)."""
+    if new == []:
+        return []
+    return existing + new
 
 
 class RaceEvent(BaseModel):
@@ -48,7 +61,7 @@ class CoachAssistantState(BaseModel):
     thread_id: str = "default"
     temporal_context: TemporalContext | None = None
     dispatch_list: list[str] = []
-    specialist_reports: Annotated[list[SpecialistReport], operator.add] = []
+    specialist_reports: Annotated[list[SpecialistReport], _reset_or_append] = []
     briefing: Briefing | None = None
     human_decision: Literal["approved", "edited", "rejected"] | None = None
     final_note: str | None = None

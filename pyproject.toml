@@ -21,6 +21,7 @@ dependencies = [
     "pyyaml>=6.0.3",
     "streamlit>=1.60.0",
     "uvicorn>=0.52.1",
+    "voyageai>=0.5.0",
 ]
 
 [build-system]

@@ -81,6 +81,93 @@ Testing the UI against real data surfaced a genuine quality issue, not a bug: sp
 5. **Verified against real data**: re-ran the full specialist wave post-fix. Confirmed concretely — Nutrition's findings are now genuinely nutrition-specific (glycogen/protein timing implications) rather than restating Load's acute/chronic numbers; Race Readiness's findings are taper- and pacing-specific rather than a re-list of compliance stats; every specialist produced a populated, concrete `action`; overall report length dropped noticeably while informational density went up.
 6. UI (`ui/streamlit_app.py`) and the eval judge (`eval/metrics.py`) both updated to surface/use the new `action` field.
 
+## Phase 7: coach-quality redesign (RAG grounding, plain language, coach note)
+
+User feedback on a real test run (beyond the post-M8 pass above) raised the bar
+further: findings still leaked raw Garmin data (jargon, `SCREAMING_SNAKE_CASE`
+enum values), advice needed to be genuinely evidence-grounded rather than just
+LLM judgment, and the "coach note" was ambiguously labeled and inconsistently
+present. Full design in the plan file's Phase 7 section; findings below.
+
+1. **Fixed the `specialist_reports` accumulation bug rather than just documenting
+   it.** `Annotated[list[SpecialistReport], operator.add]` accumulates across
+   separate top-level `ainvoke()` calls on a reused `thread_id` -- a retry after a
+   partial-run crash would append to stale reports rather than replace them.
+   Replaced the reducer with a custom one (`state._reset_or_append`) that treats
+   an explicitly empty list as a reset rather than a no-op, and has
+   `supervisor_node` (the first node every run hits) pass `[]` every run.
+2. **Raw Garmin enum values fixed at the data boundary, not via prompt
+   discipline.** `LoadStatusSnapshot.training_status_feedback` / `.acwr_status` /
+   `.load_balance_feedback` were passing Garmin's raw values (e.g.
+   `AEROBIC_LOW_SHORTAGE`) straight into specialist tool results, and the LLM
+   sometimes echoed them verbatim into user-facing findings despite prompt
+   instructions not to. Added a translation layer in
+   `garmin_mcp/tools/physiology.py` (`_humanize()` + explicit phrase tables for
+   known values, de-snaked lowercase fallback for anything unmapped) so no raw
+   enum can reach an LLM regardless of prompt compliance.
+3. **`get_body_battery` wired into `recovery.TOOLS`** -- it was a fully built,
+   exposed MCP tool sitting unused. Confirmed genuinely informative in the real
+   test run below: Recovery's multi-day charge/drain trend was the deciding
+   signal behind its flag, not something Recovery could have surfaced from HRV/
+   sleep/RHR alone.
+4. **Coach note redesigned as a standing artifact, not a conditional alert.**
+   Previously `coach_note_draft` (and the human-in-the-loop gate behind it) only
+   fired on "notable" days, which was the direct source of the labeling
+   confusion -- users couldn't tell if a missing note meant "nothing to report"
+   or something else. It's now always produced by synthesis, always addressed to
+   the coach specifically (though the athlete reads it too before approving),
+   and always answers one question in 2-3 sentences: does anything need to
+   change, and why. `_after_synthesis_router` (`coach_agent/graph.py`) always
+   routes to `human_review` now -- every run gets a standing review step.
+5. **Full RAG pipeline for evidence-grounded advice, running-only for v1.**
+   Embeddings: Voyage AI's `voyage-4-lite` (Anthropic has no native embeddings
+   API and explicitly recommends Voyage as its partner; `-lite` is the right
+   cost/quality tier for a ~30-doc hand-authored corpus, no domain-specific
+   Voyage model exists for sports science). Vector store: `sqlite-vec` -- already
+   a transitive dependency of `langgraph-checkpoint-sqlite` (which the project
+   already uses for graph checkpointing), so this added **zero new storage
+   infrastructure**, only the `voyageai` client library. Corpus: 28 original,
+   non-copyrighted short (150-400 word) Markdown files across 6 topics
+   (`coach_agent/rag/corpus/{acwr_load,taper_periodization,hrv_recovery,
+   sleep_science,biomechanics_fatigue,endurance_nutrition}/`), summarizing
+   well-established, generic sports-science consensus rather than citing any
+   single paper. `sqlite-vec`'s `vec0` virtual tables support partition-key and
+   auxiliary (`+col`) columns directly (confirmed against the installed v0.1.9),
+   so topic filtering and content storage both live in one table with no join.
+   Retrieval (`coach_agent/rag/retrieve.py`) is a deterministic KNN lookup, not
+   an LLM call -- query text is built from what the specialist actually gathered
+   this run (its own tool-result transcript, or its context summary for
+   Nutrition), so retrieval is grounded in today's real numbers, not a canned
+   query. Wired into `gather_and_report()` between the tool-gathering and
+   report-generation phases via a new `rag_topics` parameter; Nutrition (which
+   doesn't use `gather_and_report`) calls the same `gather_evidence()` helper
+   directly.
+6. **`retrieve()` degrades gracefully on any embedding failure, confirmed live
+   under real rate-limit pressure.** A Voyage account with no payment method on
+   file is capped at 3 requests/minute -- and wave 1's three specialists
+   (Recovery, Load, Physio) fire their embedding calls concurrently, with
+   Recovery alone making two (HRV + sleep topics). The first real full-pipeline
+   test run after wiring this up hit exactly that limit: Load's and Nutrition's
+   RAG calls failed with `RateLimitError` and logged a warning, while the rest
+   of that specialist's report generation proceeded normally without evidence
+   grounding for that run. No specialist run crashed. This is expected,
+   documented behavior on a free-tier account, not a bug -- adding a payment
+   method to the Voyage account (still keeps the free per-model token
+   allowance) removes it; the graceful-degradation path stays as defense either
+   way.
+7. **Verified against a real full pipeline run** (`scripts/run_full_pipeline.py`,
+   updated for the always-review behavior): all 5 specialist reports produced,
+   schema-valid, genuinely non-redundant (Nutrition's and Race Readiness's
+   `action` fields were each new information, not restatements); jargon spelled
+   out on first use (heart rate variability (HRV), acute:chronic workload ratio
+   (ACWR)); no raw enum values in any output; Recovery's Body Battery-driven flag
+   ("charging less each morning despite falling drain") was a genuinely new
+   signal the pre-Phase-7 system couldn't have surfaced. The coach note matched
+   the new spec exactly -- concise, two distinct concrete points (today's
+   session intensity, an untested race-day fueling/pacing gap), addressed to the
+   coach. Full interrupt -> `resume(action="approved")` cycle re-verified against
+   this run.
+
 ## Status
 
 - M1 (scaffold) complete.
@@ -91,4 +178,7 @@ Testing the UI against real data surfaced a genuine quality issue, not a bug: sp
 - M6 (LangSmith observability) complete — full tracing coverage verified, including parallel-dispatch timing proof pulled directly from the LangSmith API.
 - M7 (evaluation harness) complete — real retrospective backtesting against real historical Garmin data, one case run (PASS); designed to grow.
 - M8 (Streamlit UI) complete — modern themed dashboard, verified visually via screenshots (empty state, populated briefing, HITL panel, expanders, light + dark mode).
+- Phase 7 (coach-quality redesign: RAG grounding, plain language, redundancy,
+  coach-note redesign, expanded Garmin metrics) complete — verified against a
+  real full pipeline run, including the always-on human-in-the-loop review.
 - M9 not yet started.

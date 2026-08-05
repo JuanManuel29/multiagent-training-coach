@@ -1,5 +1,5 @@
-"""Human-in-the-loop gate. Only reached when synthesis decided a coach-note draft
-is warranted (see the conditional edge in graph.py) -- the system never auto-sends
+"""Human-in-the-loop gate. Reached on every run, since synthesis always produces a
+coach_note_draft now (see nodes/synthesis.py) -- the system never auto-sends
 anything, and this node's whole job is to pause and wait for an explicit human
 decision before the note goes anywhere.
 

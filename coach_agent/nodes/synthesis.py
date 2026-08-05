@@ -2,9 +2,15 @@
 
 The point is the reasoning chain, not just a verdict -- the prompt explicitly
 asks for *why*, citing which specialist findings drove the recommendation.
-Also decides whether a coach-note draft is warranted; most days it isn't,
-since only something a coach would actually want to act on should trigger
-the human-in-the-loop gate downstream.
+
+Also always produces a coach_note_draft -- previously this was only populated on
+"notable" days, which was the direct source of user-reported confusion about who
+the note was for and whether its absence meant "nothing to report" or something
+else. The note is now always written, addressed to the coach, and readable by
+both coach and athlete: either "here's what should change and why" or "nothing
+needs to change, here's why" -- both are valid, complete answers. The
+human-in-the-loop gate downstream is therefore a standing review step on every
+run (see graph.py's _after_synthesis_router), not a conditional one.
 """
 from __future__ import annotations
 
@@ -22,7 +28,7 @@ class _SynthesisOutput(BaseModel):
 
     summary: str
     recommendation: str
-    coach_note_draft: str | None = None
+    coach_note_draft: str
 
 
 REPORT_PROMPT = (
@@ -31,17 +37,26 @@ REPORT_PROMPT = (
     "own concrete actions -- your job is to weave the most important ones into ONE coherent "
     "picture and priority order, not to re-list every specialist's findings again. Produce a "
     "summary/recommendation/coach_note_draft.\n\n"
+    "Write for a coach who is knowledgeable but not a physiologist. Spell out technical terms on "
+    "first use, then you may use the short form. Never output a raw system value or code.\n\n"
     "`summary`: 2-3 sentences, the overall picture only -- what's the one thing worth knowing.\n"
     "`recommendation`: 2-4 sentences, concrete and actionable for today/this week. Reference the "
     "reasoning chain briefly (e.g. 'Recovery is flagged because X, and Load shows Y, so this is "
     "likely Z rather than overreach') but do not restate every specialist's findings -- pick the "
-    "1-2 that actually matter and say what to do about them.\n"
-    "`coach_note_draft`: ONLY populate this if something genuinely crosses a threshold a human "
-    "coach would want to know about and act on (e.g. sustained suppressed recovery colliding "
-    "with a hard prescribed session, a taper that hasn't started close to an A-priority race, "
-    "clear overreach risk). On an unremarkable day, leave this null -- do not manufacture a "
-    "note just to have one. If populated, keep it short (2-3 sentences) and specific, written "
-    "as something the athlete could forward to their coach as-is."
+    "1-2 that actually matter and say what to do about them. Do not restate a specialist's own "
+    "`action` verbatim; synthesize across specialists instead.\n"
+    "`coach_note_draft`: ALWAYS write this -- it is the one artifact meant for the athlete's "
+    "coach specifically (though the athlete reads it too before it's sent). Its job is to answer "
+    "one question for the coach: does anything about the plan need to change, and why. Two valid "
+    "shapes, always in 2-3 sentences:\n"
+    "  - Nothing needs to change: say so plainly, with the one-line reason (e.g. 'No changes "
+    "needed -- recovery and load are both in a healthy range this week.').\n"
+    "  - Something should change: say what, and the minimum reasoning a coach needs to agree with "
+    "it (e.g. 'Consider swapping Thursday's threshold session for an easy run -- recovery time is "
+    "elevated and load is already trending high this block.').\n"
+    "Never write a status update that doesn't answer the change-or-no-change question. Do not "
+    "restate the full `summary` or `recommendation` -- this is shorter and coach-decision-focused, "
+    "not a recap."
 )
 
 

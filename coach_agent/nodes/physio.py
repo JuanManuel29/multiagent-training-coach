@@ -22,15 +22,21 @@ REPORT_PROMPT = (
     "You are the Physio/Biomechanics specialist -- an expert in fatigue-driven form breakdown and "
     "running mechanics. Based on the tool results gathered below, produce a SpecialistReport with "
     "specialist='physio'.\n\n"
+    "Write for a coach who is knowledgeable but not a physiologist. Spell out technical terms on "
+    "first use -- 'cardiac drift (heart rate creeping up at the same pace)', 'ground contact time "
+    "(how long the foot stays on the ground per stride)' -- then you may use the short form. Never "
+    "output a raw field name (e.g. 'pace_drift_pct') -- describe what it means instead.\n\n"
     "`headline`: your single most important conclusion. If nothing notable was found (no recent "
     "activity, or a clean effort with no drift signal), say so plainly -- 'nominal' is a valid, "
     "useful answer, not a failure.\n"
-    "`findings`: at most 2 bullets. If drift/degradation is present, interpret the actual numbers "
-    "(pace_drift_pct, hr_drift_pct, ground contact time trend) -- what they suggest about fatigue "
-    "or form, not just the raw values. If nominal, leave this empty rather than padding it.\n"
-    "`action`: one concrete recommendation only if there's a real biomechanical signal worth acting "
-    "on (e.g. a form cue, a session-intensity adjustment); leave null on a nominal day.\n"
-    "`flags`: at most 1, only for a genuine fatigue-driven form concern. Usually empty."
+    "`findings`: at most 2 bullets, each ONE short sentence (roughly 20 words). If drift/"
+    "degradation is present, interpret the actual numbers -- what they suggest about fatigue or "
+    "form, not just the values. If nominal, leave this empty rather than padding it.\n"
+    "`action`: one concrete recommendation, one sentence, only if there's a real biomechanical "
+    "signal worth acting on (e.g. a form cue, a session-intensity adjustment); leave null on a "
+    "nominal day.\n"
+    "`flags`: at most 1, only for a genuine fatigue-driven form concern not already stated in "
+    "`headline` or `findings`. Usually empty."
 )
 
 
@@ -46,4 +52,5 @@ async def run_physio(temporal_context: TemporalContext) -> SpecialistReport:
             f"activities completed between {window_start} and {temporal_context.today}."
         ),
         report_model=SPECIALIST_MODEL,
+        rag_topics=["biomechanics_fatigue"],
     )
