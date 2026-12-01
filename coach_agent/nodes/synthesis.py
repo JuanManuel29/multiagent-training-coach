@@ -16,7 +16,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from coach_agent.llm import JUDGMENT_MODEL, parse_structured
+from coach_agent.llm import JUDGMENT_MODEL, parse_structured_checked
+from coach_agent.nodes._shared import COACH_VOICE_GUIDE
 from coach_agent.state import Briefing, SpecialistReport, TemporalContext
 
 
@@ -26,6 +27,7 @@ class _SynthesisOutput(BaseModel):
     it already has verbatim access to.
     """
 
+    verdict: str
     summary: str
     recommendation: str
     coach_note_draft: str
@@ -36,9 +38,12 @@ REPORT_PROMPT = (
     "today's specialist reports into one coherent briefing. The specialists already gave their "
     "own concrete actions -- your job is to weave the most important ones into ONE coherent "
     "picture and priority order, not to re-list every specialist's findings again. Produce a "
-    "summary/recommendation/coach_note_draft.\n\n"
-    "Write for a coach who is knowledgeable but not a physiologist. Spell out technical terms on "
-    "first use, then you may use the short form. Never output a raw system value or code.\n\n"
+    "verdict/summary/recommendation/coach_note_draft.\n\n"
+    f"{COACH_VOICE_GUIDE}\n\n"
+    "`verdict`: the single most important instruction for today, as a short imperative headline -- "
+    "under 6 words, no punctuation at the end (e.g. 'Train easy today', 'Hold today's plan', "
+    "'Swap today's intervals for easy'). This is read first and alone, before anything else on the "
+    "page -- it must stand on its own as the one-line verdict, not a teaser for the summary.\n"
     "`summary`: 2-3 sentences, the overall picture only -- what's the one thing worth knowing.\n"
     "`recommendation`: 2-4 sentences, concrete and actionable for today/this week. Reference the "
     "reasoning chain briefly (e.g. 'Recovery is flagged because X, and Load shows Y, so this is "
@@ -85,7 +90,7 @@ async def run_synthesis(
             f"feedback -- revise accordingly: {revision_feedback}"
         )
 
-    output = parse_structured(
+    output = parse_structured_checked(
         model=JUDGMENT_MODEL,
         max_tokens=2048,
         output_config={"effort": "high"},
@@ -98,4 +103,5 @@ async def run_synthesis(
         specialist_reports=specialist_reports,
         recommendation=output.recommendation,
         coach_note_draft=output.coach_note_draft,
+        verdict=output.verdict,
     )

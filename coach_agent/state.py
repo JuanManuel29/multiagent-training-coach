@@ -46,8 +46,26 @@ class SpecialistReport(BaseModel):
     """One concrete, specific recommendation from this specialist's domain -- the
     "so what do I actually do" answer, kept separate from findings so it doesn't
     get buried in a list of data points."""
+    action_label: str | None = None
+    """A 3 to 6 word imperative label for `action` (e.g. "Keep efforts easy"),
+    for the verdict header's summary chips -- never a truncation of `action`,
+    a genuine short paraphrase. None whenever `action` is None."""
     flags: list[str]
     raw_data_refs: dict = {}
+
+    # Real numeric data already fetched from Garmin, captured programmatically
+    # (never LLM-written) so dashboard visuals can show genuine values instead
+    # of re-deriving or inventing them. None when the underlying tool wasn't
+    # called or didn't return the field this run -- callers must treat None as
+    # "no visual for this metric," never as zero.
+    acwr: float | None = None
+    acute_load: float | None = None
+    chronic_load: float | None = None
+    hrv_last_night: int | None = None
+    hrv_baseline_low: int | None = None
+    hrv_baseline_high: int | None = None
+    pace_drift_pct: float | None = None
+    hr_drift_pct: float | None = None
 
 
 class Briefing(BaseModel):
@@ -55,6 +73,10 @@ class Briefing(BaseModel):
     specialist_reports: list[SpecialistReport]
     recommendation: str
     coach_note_draft: str | None = None
+    verdict: str | None = None
+    """Short imperative headline (under ~6 words, e.g. "Train easy today") for the
+    verdict-first dashboard header. None only if synthesis somehow omits it --
+    the frontend falls back to the top specialist's own headline in that case."""
 
 
 class CoachAssistantState(BaseModel):

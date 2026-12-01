@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from coach_agent.llm import SPECIALIST_MODEL, get_specialist_chat_model
-from coach_agent.nodes._shared import gather_and_report
+from coach_agent.nodes._shared import COACH_VOICE_GUIDE, gather_and_report
 from coach_agent.state import SpecialistReport, TemporalContext
 
 TOOLS = {"get_planned_sessions", "get_completed_activities", "get_training_load_status"}
@@ -20,10 +20,9 @@ GATHER_PROMPT = (
 REPORT_PROMPT = (
     "You are the Load specialist -- an expert in training-load management and periodization. "
     "Based on the tool results gathered below, produce a SpecialistReport with specialist='load'.\n\n"
-    "Write for a coach who is knowledgeable but not a physiologist. Spell out technical terms on "
-    "first use -- 'acute:chronic workload ratio (ACWR)' not bare 'ACWR' -- then you may use the "
-    "abbreviation. Never output a raw system value or code (e.g. an ALL_CAPS status label) -- "
-    "always say what it means in plain words.\n\n"
+    f"{COACH_VOICE_GUIDE}\n\n"
+    "Spell out 'acute:chronic workload ratio (ACWR)' on first use, not bare 'ACWR', then you may "
+    "use the abbreviation.\n\n"
     "`headline`: your single most important conclusion about compliance or load risk, stated as a "
     "conclusion (e.g. 'Compliance slippage, not overreach, is the real signal this week').\n"
     "`findings`: at most 3 bullets. Each is ONE short sentence (roughly 20 words, not a compound "
@@ -32,6 +31,8 @@ REPORT_PROMPT = (
     "where there's something non-obvious to say; skip the rest.\n"
     "`action`: one concrete, specific recommendation about this week's training load or session "
     "compliance (or state plainly that current load management is fine as-is). One sentence.\n"
+    "`action_label`: a 3 to 6 word imperative label for `action` (e.g. 'Continue current plan'), "
+    "a genuine short paraphrase, not a truncation. Null if `action` is null.\n"
     "`flags`: at most 2, only genuine risks (overreach, a missed key session with real "
     "consequences) not already covered in `headline` or `findings` -- a flag that repeats them is "
     "not a flag. Empty is normal on a well-managed week."
@@ -40,7 +41,7 @@ REPORT_PROMPT = (
 
 async def run_load(temporal_context: TemporalContext) -> SpecialistReport:
     window_start = (date.fromisoformat(temporal_context.today) - timedelta(days=10)).isoformat()
-    return await gather_and_report(
+    report, raw = await gather_and_report(
         tool_names=TOOLS,
         chat_model=get_specialist_chat_model(),
         gather_system_prompt=GATHER_PROMPT,
@@ -52,3 +53,8 @@ async def run_load(temporal_context: TemporalContext) -> SpecialistReport:
         report_model=SPECIALIST_MODEL,
         rag_topics=["acwr_load"],
     )
+    load_status = raw.get("get_training_load_status") or {}
+    report.acwr = load_status.get("acwr")
+    report.acute_load = load_status.get("acute_load")
+    report.chronic_load = load_status.get("chronic_load")
+    return report

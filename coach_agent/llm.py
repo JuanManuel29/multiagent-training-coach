@@ -7,6 +7,7 @@ already-normalized garmin-mcp tool output.
 """
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from typing import Any
 
@@ -15,6 +16,10 @@ from dotenv import load_dotenv
 from langchain_anthropic import ChatAnthropic
 from langsmith import traceable
 from langsmith.wrappers import wrap_anthropic
+
+from coach_agent.copy_validation import scrub_banned_punctuation, validate_copy
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -62,3 +67,42 @@ def parse_structured(**kwargs: Any) -> Any:
     if response.parsed_output is None:
         raise RuntimeError(f"Model failed to produce structured output for {kwargs.get('model')}")
     return response.parsed_output
+
+
+_VOICE_RETRY_NOTE = (
+    "\n\nYour previous attempt used punctuation this product forbids: {violations}. Rewrite your "
+    "entire response following the rules above exactly -- no semicolons, no em dashes, no en "
+    "dashes used as a dash. Use a period, a comma, a colon, or parentheses instead, and phrase any "
+    "range as '1 to 2 hours' rather than with a dash."
+)
+
+
+def parse_structured_checked(**kwargs: Any) -> Any:
+    """parse_structured, plus WRITING_GUIDE.md's punctuation rules as a mechanical
+    backstop on top of the COACH_VOICE_GUIDE prompt instruction every specialist
+    and synthesis already includes: validate the output, retry once with a
+    corrective instruction if it's violated, and if it's still violated after the
+    retry, apply a deterministic scrub rather than surface broken-looking output
+    or fail the run over a punctuation mark.
+    """
+    output = parse_structured(**kwargs)
+    violations = validate_copy(output)
+    if not violations:
+        return output
+
+    all_names = sorted({name for names in violations.values() for name in names})
+    retry_kwargs = dict(kwargs)
+    retry_kwargs["system"] = kwargs["system"] + _VOICE_RETRY_NOTE.format(
+        violations=", ".join(all_names)
+    )
+    output = parse_structured(**retry_kwargs)
+    violations = validate_copy(output)
+    if not violations:
+        return output
+
+    logger.warning(
+        "parse_structured_checked: punctuation scrub fired after retry for model=%s, fields=%s",
+        kwargs.get("model"),
+        list(violations.keys()),
+    )
+    return scrub_banned_punctuation(output)

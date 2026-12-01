@@ -1,24 +1,33 @@
-"""Coach's Assistant -- Streamlit UI (Milestone 8).
+"""Coach's Assistant -- Streamlit UI (legacy, superseded by the web app in
+backend/ + frontend/ -- kept here only as a reference/fallback; see
+docs/architecture.md for the migration).
 
 Single-page app: pick a date, run or view that day's briefing, and act on any
 coach-note draft through an explicit approve / edit / reject gate wired to the
 graph's interrupt() checkpoint. Read-only/single-user for v1, per the project
 plan -- no auth, one browser session at a time.
+
+Run from the repo root: `uv run streamlit run legacy/streamlit_app/streamlit_app.py`
 """
 from __future__ import annotations
 
 import asyncio
+import sys
 from datetime import date
+from pathlib import Path
 
 import streamlit as st
 from dotenv import load_dotenv
 
 load_dotenv()
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
 from coach_agent.checkpointer import checkpointer_cm  # noqa: E402
 from coach_agent.graph import build_graph  # noqa: E402
 from coach_agent.state import Briefing, SpecialistReport  # noqa: E402
 from langgraph.types import Command  # noqa: E402
+from motion import inject_motion_system  # noqa: E402
 
 st.set_page_config(
     page_title="Coach's Assistant",
@@ -108,38 +117,6 @@ def resume_graph(thread_id: str, resume_value: dict, status) -> None:
 # ---------------------------------------------------------------------------
 
 
-def inject_animation_css() -> None:
-    st.html(
-        """
-        <style>
-        @keyframes coach-fade-up {
-            from { opacity: 0; transform: translateY(10px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-        .st-key-briefing_panel, .st-key-hitl_panel {
-            animation: coach-fade-up 0.45s ease-out;
-        }
-        .st-key-briefing_panel [data-testid="stVerticalBlockBorderWrapper"],
-        .st-key-report_grid [data-testid="stVerticalBlockBorderWrapper"] {
-            transition: transform 0.18s ease, box-shadow 0.18s ease;
-        }
-        .st-key-briefing_panel [data-testid="stVerticalBlockBorderWrapper"]:hover,
-        .st-key-report_grid [data-testid="stVerticalBlockBorderWrapper"]:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
-        }
-        .st-key-hero_title h1 {
-            background: linear-gradient(90deg, #10B981, #3B82F6 80%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            color: transparent;
-        }
-        </style>
-        """
-    )
-
-
 def render_specialist_report(report: SpecialistReport) -> None:
     icon, label = SPECIALIST_META.get(report.specialist, (":material/person:", report.specialist))
     with st.container(border=True):
@@ -172,7 +149,12 @@ def render_briefing(briefing: Briefing) -> None:
             cols = st.columns(2)
             for i, report in enumerate(briefing.specialist_reports):
                 with cols[i % 2]:
-                    render_specialist_report(report)
+                    # Own key per card (not just a nested border-wrapper testid,
+                    # which is a Streamlit internal that isn't stable across
+                    # versions -- see ui/motion.py) so the motion system has a
+                    # reliable selector to animate and stagger each card by.
+                    with st.container(key=f"report_card_{report.specialist}"):
+                        render_specialist_report(report)
 
 
 def render_hitl_panel(thread_id: str, coach_note_draft: str) -> None:
@@ -239,15 +221,16 @@ def render_hitl_panel(thread_id: str, coach_note_draft: str) -> None:
 
 def render_final_note(final_note: str, human_decision: str | None) -> None:
     verb = {"approved": "Approved", "edited": "Approved (edited)"}.get(human_decision or "", "Sent")
-    st.success(f"{verb} -- this is what would go to your coach:", icon=":material/check_circle:")
-    st.write(final_note)
+    with st.container(key="final_note_panel"):
+        st.success(f"{verb} -- this is what would go to your coach:", icon=":material/check_circle:")
+        st.write(final_note)
 
 
 # ---------------------------------------------------------------------------
 # Page
 # ---------------------------------------------------------------------------
 
-inject_animation_css()
+inject_motion_system()
 
 with st.container(key="hero_title"):
     st.title(":material/monitoring: Coach's Assistant")

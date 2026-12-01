@@ -1,0 +1,358 @@
+@import "tailwindcss";
+
+/*
+  Design tokens from DESIGN.md ("Signal" — dark, layered-gradient shell with a
+  lit-paper surface for the highest-emphasis content). Keep this file as the
+  single source of truth for color/radius/shadow values; components should
+  reference the CSS variables or the @theme-mapped Tailwind utilities below,
+  never hardcode a hex value.
+*/
+
+:root {
+  /* tonal depth stack -- warm near-black (brown/charcoal undertone), not cool
+     navy-black, per the polish pass. Every value re-checked against its actual
+     text pairing with a WCAG contrast calculation, not by eye. */
+  --canvas: #14110d;
+  --canvas-deep: #0d0b08;
+  --surface: #1d1915;
+  --surface-elevated: #25201a;
+  --surface-raised: #2e281f;
+  --border-hairline: #332c22;
+
+  --text-primary: #f4f1ec;
+  --text-secondary: #9ba3ac;
+  --text-muted: #847c6e;
+
+  /* lit paper surface -- now the card system everywhere, not one hero
+     moment, so it's a touch deeper/warmer than the original hero-only cream
+     to read as a calmer, repeatable surface. */
+  --paper: #f1ebdd;
+  --paper-alt: #e8e0cc;
+  --paper-border: #ddd2ba;
+  --paper-text: #1f1a14;
+  --paper-text-muted: #716a5c;
+
+  /* accent */
+  --accent: #5b8def;
+  --accent-hover: #7aa3f3;
+  /* Text-on-paper variant -- the base --accent is only ~2.7:1 on the new
+     --paper, which fails AA for text (fine for fills/icons, not for the
+     "Do this" label). Confirmed 4.58:1. */
+  --accent-deep: #3a66c2;
+
+  /* confidence semantics -- base values stay for fills/dots on dark surfaces
+     (still AA-safe there); "-deep" variants are for text/fills on --paper,
+     confirmed >=4.5:1 by calculation. */
+  --confidence-high: #34d399;
+  --confidence-medium: #fbbf24;
+  --confidence-low: #fb7185;
+  --confidence-high-deep: #19744f;
+  --confidence-medium-deep: #8f5c08;
+  --confidence-low-deep: #b02e48;
+
+  --canvas-gradient: radial-gradient(
+    120% 90% at 50% -10%,
+    #221c14 0%,
+    #14110d 45%,
+    #0d0b08 100%
+  );
+  --glow-blue: radial-gradient(
+    60% 60% at 50% 0%,
+    rgba(91, 141, 239, 0.22) 0%,
+    rgba(91, 141, 239, 0) 70%
+  );
+  --glow-ember: radial-gradient(
+    55% 55% at 100% 100%,
+    rgba(255, 138, 92, 0.14) 0%,
+    rgba(255, 138, 92, 0) 70%
+  );
+  --accent-gradient: linear-gradient(135deg, #5b8def 0%, #8f6cf0 100%);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-deep: var(--canvas-deep);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-raised: var(--surface-raised);
+  --color-border-hairline: var(--border-hairline);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-paper: var(--paper);
+  --color-paper-alt: var(--paper-alt);
+  --color-paper-border: var(--paper-border);
+  --color-paper-text: var(--paper-text);
+  --color-paper-text-muted: var(--paper-text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-deep: var(--accent-deep);
+  --color-confidence-high: var(--confidence-high);
+  --color-confidence-medium: var(--confidence-medium);
+  --color-confidence-low: var(--confidence-low);
+  --color-confidence-high-deep: var(--confidence-high-deep);
+  --color-confidence-medium-deep: var(--confidence-medium-deep);
+  --color-confidence-low-deep: var(--confidence-low-deep);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  /* One family site-wide, per the typography-consolidation polish pass --
+     a second display face (Bricolage Grotesque) made the page read as two
+     fonts. The verdict headline is now Geist Sans at a heavier weight
+     (see .text-role-display), not a different typeface. */
+  --font-display: var(--font-geist-sans);
+}
+
+html,
+body {
+  background: var(--canvas);
+  color: var(--text-primary);
+}
+
+body {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.font-tabular {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Type system -- named roles instead of ad hoc sizes. "display" is the
+   verdict headline only; its size stays inline per-use (one responsive
+   breakpoint, not worth a role variant) but its family/weight/tracking are
+   fixed here. "number" is an alias people can reach for instead of
+   remembering .font-tabular exists -- same rule, same class. */
+.text-role-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.text-role-heading {
+  font-family: var(--font-geist-sans);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.text-role-body {
+  font-family: var(--font-geist-sans);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.text-role-caption {
+  font-family: var(--font-geist-sans);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.text-role-label {
+  font-family: var(--font-geist-sans);
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.text-role-number {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-canvas-gradient {
+  background-image: var(--canvas-gradient);
+}
+
+.glow-blue::before,
+.glow-ember::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.glow-blue::before {
+  background-image: var(--glow-blue);
+}
+
+.glow-ember::after {
+  background-image: var(--glow-ember);
+}
+
+.text-accent-gradient {
+  background-image: var(--accent-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Cursor-following spotlight for bento tiles -- a radial glow at the pointer
+   position (--spot-x/--spot-y, set via JS on mousemove), invisible until
+   hover. Purely an opacity transition, already covered by the global
+   prefers-reduced-motion override below; the mousemove listener itself is
+   also skipped when reduced motion is on (see SpecialistReportCard.tsx). */
+.tile-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    130px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(91, 141, 239, 0.05),
+    transparent 70%
+  );
+}
+
+.tile-spotlight:hover::before {
+  opacity: 1;
+}
+
+.paper-card {
+  background: var(--paper);
+  color: var(--paper-text);
+  border: 1px solid var(--paper-border);
+  /* Softer and smaller than the original hero-only shadow, warm-tinted to
+     match the new canvas hue -- this now draws every card, not one hero
+     moment, so it needed to read as a quiet lift, not a dramatic one. */
+  box-shadow: 0 8px 24px rgba(20, 15, 8, 0.22);
+}
+
+/* Landing-card premium treatment: a soft blurred halo behind the card that
+   drifts slowly (transform/opacity only, per perf note -- no layout
+   properties animate), brighter on hover, plus a thin gradient border ring
+   that follows the cursor (same --spot-x/--spot-y pattern as .tile-spotlight,
+   just rendered as a masked border instead of a fill). prefers-reduced-motion
+   already disables the drift globally (see the media query below). */
+.landing-card-glow {
+  position: relative;
+  z-index: 0;
+}
+
+.landing-card-glow::before {
+  content: "";
+  position: absolute;
+  inset: -22px;
+  z-index: -1;
+  border-radius: 32px;
+  background: radial-gradient(60% 60% at 50% 40%, rgba(244, 241, 236, 0.16), transparent 72%);
+  filter: blur(26px);
+  opacity: 0.55;
+  animation: landing-halo-drift 8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.landing-card-glow:hover::before {
+  opacity: 1;
+}
+
+@keyframes landing-halo-drift {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    transform: scale(1.05) translateY(-4px);
+  }
+}
+
+.landing-card-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    180px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(244, 241, 236, 0.55),
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.landing-card-glow:hover::after {
+  opacity: 1;
+}
+
+/* react-day-picker theming -- overriding its own CSS variables (see
+   node_modules/react-day-picker/src/style.css) rather than fighting its
+   class names, plus a few states the variables don't cover. */
+.date-picker-popover .rdp-root {
+  --rdp-accent-color: var(--accent-deep);
+  --rdp-accent-background-color: var(--paper-alt);
+  --rdp-day-width: 38px;
+  --rdp-day-height: 38px;
+  --rdp-day_button-width: 36px;
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-border-radius: 10px;
+  --rdp-day_button-border: 2px solid transparent;
+  --rdp-today-color: var(--accent-deep);
+  --rdp-nav_button-width: 2rem;
+  --rdp-nav_button-height: 2rem;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--paper-text);
+}
+
+.date-picker-popover .rdp-weekday {
+  color: var(--paper-text-muted);
+}
+
+.date-picker-popover .rdp-month_caption {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--paper-text);
+}
+
+.date-picker-popover .rdp-day_button:hover:not(.rdp-disabled):not(:disabled) {
+  background: var(--paper-alt);
+}
+
+.date-picker-popover .rdp-day_button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.date-picker-popover .rdp-selected .rdp-day_button {
+  background: var(--accent);
+  color: white;
+}
+
+.date-picker-popover .rdp-button_previous,
+.date-picker-popover .rdp-button_next {
+  border-radius: 999px;
+  color: var(--paper-text-muted);
+}
+
+.date-picker-popover .rdp-button_previous:hover,
+.date-picker-popover .rdp-button_next:hover {
+  background: var(--paper-alt);
+  color: var(--paper-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
