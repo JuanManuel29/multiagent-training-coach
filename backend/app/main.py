@@ -1,6 +1,5 @@
-"""FastAPI service wrapping the coach_agent LangGraph for the web frontend.
-Replaces the Streamlit UI's direct in-process graph calls (see
-legacy/streamlit_app/) with HTTP + SSE endpoints the Next.js app consumes.
+"""FastAPI service wrapping the coach_agent LangGraph for the web frontend,
+exposing it over HTTP + SSE endpoints the Next.js app consumes.
 
 Run: `uv run uvicorn backend.app.main:app --reload --port 8000` from the repo root.
 """

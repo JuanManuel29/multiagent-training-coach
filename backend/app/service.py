@@ -1,7 +1,6 @@
-"""Graph orchestration for the API layer. Mirrors the async <-> bridge the
-Streamlit UI used (legacy/streamlit_app/streamlit_app.py): every interaction
-opens its own checkpointer connection via checkpointer_cm() and closes it
-before returning, simple and correct for a single-user v1.
+"""Graph orchestration for the API layer: every interaction opens its own
+checkpointer connection via checkpointer_cm() and closes it before returning,
+simple and correct for a single-user v1.
 """
 from __future__ import annotations
 
